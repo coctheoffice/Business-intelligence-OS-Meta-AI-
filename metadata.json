@@ -1,0 +1,6 @@
+{
+  "name": "Meridian Business OS",
+  "description": "AI-powered business operating system for customized customer workflow automation, predictive scheduling, real-time operational analytics, and integrated email and phone communications.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

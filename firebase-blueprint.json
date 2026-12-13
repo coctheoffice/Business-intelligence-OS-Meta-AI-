@@ -1,0 +1,272 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private workspace owner profile and onboarding state.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "workspaceName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["operator"] },
+        "seeded": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "workspaceName", "role", "seeded", "createdAt", "updatedAt"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customized B2B customer account with SLA targets and communication endpoints.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "tier": { "type": "string", "enum": ["Enterprise", "Growth", "Strategic"] },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["active", "onboarding", "at_risk"] },
+        "slaHours": { "type": "number" },
+        "monthlyValue": { "type": "number" },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "company", "email", "phone", "tier", "industry", "status", "slaHours", "monthlyValue", "avatarUrl", "notes", "createdAt", "updatedAt"]
+    },
+    "Workflow": {
+      "title": "Workflow",
+      "description": "Automated daily business workflow rule customized for a customer or workspace.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "trigger": { "type": "string", "enum": ["inbound_email", "missed_call", "sla_threshold", "daily_digest", "manual"] },
+        "actionSummary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "status": { "type": "string", "enum": ["active", "paused"] },
+        "runsCount": { "type": "number" },
+        "timeSavedMinutes": { "type": "number" },
+        "lastRunLabel": { "type": "string", "maxLength": 80 },
+        "aiPromptTemplate": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "customerName", "name", "trigger", "actionSummary", "status", "runsCount", "timeSavedMinutes", "lastRunLabel", "aiPromptTemplate", "createdAt", "updatedAt"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "Operational task with predictive scheduling slot and AI confidence.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1500 },
+        "priority": { "type": "string", "enum": ["urgent", "high", "medium", "low"] },
+        "status": { "type": "string", "enum": ["todo", "in_progress", "scheduled", "completed"] },
+        "dueDate": { "type": "string", "maxLength": 40 },
+        "scheduledStart": { "type": "string", "maxLength": 40 },
+        "durationMinutes": { "type": "number" },
+        "aiConfidence": { "type": "number" },
+        "aiRationale": { "type": "string", "maxLength": 500 },
+        "workflowId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "customerName", "title", "description", "priority", "status", "dueDate", "scheduledStart", "durationMinutes", "aiConfidence", "aiRationale", "workflowId", "createdAt", "updatedAt"]
+    },
+    "Communication": {
+      "title": "Communication",
+      "description": "Integrated email and phone dial interaction log with AI triage summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "channel": { "type": "string", "enum": ["email", "phone"] },
+        "direction": { "type": "string", "enum": ["inbound", "outbound"] },
+        "contactAddress": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 4000 },
+        "callDurationSeconds": { "type": "number" },
+        "callOutcome": { "type": "string", "enum": ["connected", "voicemail", "scheduled_callback", "sent", "received"] },
+        "aiSummary": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["unread", "handled", "follow_up_needed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "customerName", "channel", "direction", "contactAddress", "subject", "body", "callDurationSeconds", "callOutcome", "aiSummary", "status", "createdAt", "updatedAt"]
+    },
+    "Meeting": {
+      "title": "Meeting",
+      "description": "Team meeting and video call room record with agenda, notes, and AI summary.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerId": { "type": "string", "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "scheduledDate": { "type": "string", "maxLength": 40 },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "durationMinutes": { "type": "number" },
+        "roomCode": { "type": "string", "minLength": 3, "maxLength": 64 },
+        "participants": { "type": "array" },
+        "agenda": { "type": "string", "maxLength": 2000 },
+        "notes": { "type": "string", "maxLength": 4000 },
+        "aiSummary": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["scheduled", "live", "ended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "customerId", "customerName", "title", "scheduledDate", "startTime", "durationMinutes", "roomCode", "participants", "agenda", "notes", "aiSummary", "status", "createdAt", "updatedAt"]
+    },
+    "InvestmentAsset": {
+      "title": "InvestmentAsset",
+      "description": "Fitness capital investment deal and unit-economics portfolio holding.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "assetName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "sector": { "type": "string", "enum": ["Boutique Studio", "Multi-Site Gym", "Recovery & Longevity", "Connected Fitness Tech", "Real Estate Buildout"] },
+        "stage": { "type": "string", "enum": ["pipeline", "diligence", "approved", "deployed", "exited"] },
+        "location": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "capitalCommitted": { "type": "number" },
+        "annualRevenue": { "type": "number" },
+        "ebitdaMarginPercent": { "type": "number" },
+        "projectedIrrPercent": { "type": "number" },
+        "paybackMonths": { "type": "number" },
+        "activeMembers": { "type": "number" },
+        "monthlyChurnPercent": { "type": "number" },
+        "ltvCacRatio": { "type": "number" },
+        "aiThesis": { "type": "string", "maxLength": 2000 },
+        "aiRiskVerdict": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "assetName", "sector", "stage", "location", "capitalCommitted", "annualRevenue", "ebitdaMarginPercent", "projectedIrrPercent", "paybackMonths", "activeMembers", "monthlyChurnPercent", "ltvCacRatio", "aiThesis", "aiRiskVerdict", "notes", "createdAt", "updatedAt"]
+    },
+    "GnVerification": {
+      "title": "GnVerification",
+      "description": "Supertech Gn LAB nD geometry, colormap, paint swatch, and Mother Gn metrology verification certificate.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "certificateCode": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "sampleName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "verificationScope": { "type": "string", "enum": ["3D Superellipsoid", "2D Superellipse", "Colormap & Swatch", "Mother Gn Theorem"] },
+        "exponentNx": { "type": "number" },
+        "exponentNy": { "type": "number" },
+        "exponentNz": { "type": "number" },
+        "semiAxisA": { "type": "number" },
+        "semiAxisB": { "type": "number" },
+        "semiAxisC": { "type": "number" },
+        "colormap": { "type": "string", "enum": ["parula", "turbo", "jet"] },
+        "swatchFinish": { "type": "string", "enum": ["emerald", "gold", "silver", "orange", "sapphire", "rose gold", "pearl white", "cyan"] },
+        "viewAzimuth": { "type": "number" },
+        "viewElevation": { "type": "number" },
+        "computedArea": { "type": "number" },
+        "computedVolume": { "type": "number" },
+        "maxResidualError": { "type": "number" },
+        "verdict": { "type": "string", "enum": ["verified", "tolerance_warning", "failed"] },
+        "aiLabReport": { "type": "string", "maxLength": 2000 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "certificateCode", "sampleName", "verificationScope", "exponentNx", "exponentNy", "exponentNz", "semiAxisA", "semiAxisB", "semiAxisC", "colormap", "swatchFinish", "viewAzimuth", "viewElevation", "computedArea", "computedVolume", "maxResidualError", "verdict", "aiLabReport", "notes", "createdAt", "updatedAt"]
+    },
+    "CompanyAccount": {
+      "title": "CompanyAccount",
+      "description": "Corporate Outlook OS tenant account with domain, plan tier, seat allocation, and Meta AI governance defaults.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domain": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "primaryEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phoneLine": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "industry": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "timezone": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "planTier": { "type": "string", "enum": ["Business Starter", "Enterprise OS", "Global Unlimited"] },
+        "seatLimit": { "type": "number" },
+        "tenantCode": { "type": "string", "minLength": 4, "maxLength": 40 },
+        "slaDefaultHours": { "type": "number" },
+        "workHoursWindow": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "aiAutoSchedule": { "type": "boolean" },
+        "aiPolicySummary": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["active", "provisioning"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyName", "domain", "primaryEmail", "phoneLine", "industry", "timezone", "planTier", "seatLimit", "tenantCode", "slaDefaultHours", "workHoursWindow", "aiAutoSchedule", "aiPolicySummary", "status", "createdAt", "updatedAt"]
+    },
+    "CompanySeat": {
+      "title": "CompanySeat",
+      "description": "Provisioned corporate operator seat and role within a company Outlook OS account.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "companyId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "workEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "department": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "seatRole": { "type": "string", "enum": ["Company Admin", "Operations Manager", "Account Executive", "Lab Metrologist", "Analyst"] },
+        "seatStatus": { "type": "string", "enum": ["active", "invited", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "companyId", "fullName", "workEmail", "department", "seatRole", "seatStatus", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user workspace profile isolated by userId."
+    },
+    "/customers/{customerId}": {
+      "schema": { "$ref": "#/entities/Customer" },
+      "description": "Customer accounts owned by a workspace operator."
+    },
+    "/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/Workflow" },
+      "description": "AI workflow automation definitions owned by a workspace operator."
+    },
+    "/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/Task" },
+      "description": "Operational tasks and predictive schedule blocks owned by a workspace operator."
+    },
+    "/communications/{commId}": {
+      "schema": { "$ref": "#/entities/Communication" },
+      "description": "Email and phone dialer records owned by a workspace operator."
+    },
+    "/meetings/{meetingId}": {
+      "schema": { "$ref": "#/entities/Meeting" },
+      "description": "Team meetings and video call sessions owned by a workspace operator."
+    },
+    "/investments/{investmentId}": {
+      "schema": { "$ref": "#/entities/InvestmentAsset" },
+      "description": "Fitness capital investment deals and BI metrics owned by a workspace operator."
+    },
+    "/verifications/{verificationId}": {
+      "schema": { "$ref": "#/entities/GnVerification" },
+      "description": "Supertech Gn LAB verification certificates and geometry metrology runs owned by a workspace operator."
+    },
+    "/companies/{companyId}": {
+      "schema": { "$ref": "#/entities/CompanyAccount" },
+      "description": "Corporate Outlook OS accounts provisioned by an organization owner."
+    },
+    "/companies/{companyId}/seats/{seatId}": {
+      "schema": { "$ref": "#/entities/CompanySeat" },
+      "description": "Provisioned team member seats under a corporate Outlook OS account."
+    }
+  }
+}

@@ -1,0 +1,474 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'workspaceName', 'role', 'seeded', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'workspaceName', 'role', 'seeded', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid.size() <= 128
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 500
+        && data.workspaceName is string && data.workspaceName.size() >= 1 && data.workspaceName.size() <= 120
+        && data.role == 'operator'
+        && data.seeded is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCustomer(data) {
+      return data.keys().hasAll(['ownerId', 'name', 'company', 'email', 'phone', 'tier', 'industry', 'status', 'slaHours', 'monthlyValue', 'avatarUrl', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'company', 'email', 'phone', 'tier', 'industry', 'status', 'slaHours', 'monthlyValue', 'avatarUrl', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.company is string && data.company.size() >= 1 && data.company.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 40
+        && data.tier in ['Enterprise', 'Growth', 'Strategic']
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.status in ['active', 'onboarding', 'at_risk']
+        && data.slaHours is number && data.slaHours >= 1 && data.slaHours <= 720
+        && data.monthlyValue is number && data.monthlyValue >= 0 && data.monthlyValue <= 10000000
+        && data.avatarUrl is string && data.avatarUrl.size() <= 500
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkflow(data) {
+      return data.keys().hasAll(['ownerId', 'customerId', 'customerName', 'name', 'trigger', 'actionSummary', 'status', 'runsCount', 'timeSavedMinutes', 'lastRunLabel', 'aiPromptTemplate', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerId', 'customerName', 'name', 'trigger', 'actionSummary', 'status', 'runsCount', 'timeSavedMinutes', 'lastRunLabel', 'aiPromptTemplate', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.trigger in ['inbound_email', 'missed_call', 'sla_threshold', 'daily_digest', 'manual']
+        && data.actionSummary is string && data.actionSummary.size() >= 1 && data.actionSummary.size() <= 400
+        && data.status in ['active', 'paused']
+        && data.runsCount is number && data.runsCount >= 0 && data.runsCount <= 1000000
+        && data.timeSavedMinutes is number && data.timeSavedMinutes >= 0 && data.timeSavedMinutes <= 1000000
+        && data.lastRunLabel is string && data.lastRunLabel.size() <= 80
+        && data.aiPromptTemplate is string && data.aiPromptTemplate.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['ownerId', 'customerId', 'customerName', 'title', 'description', 'priority', 'status', 'dueDate', 'scheduledStart', 'durationMinutes', 'aiConfidence', 'aiRationale', 'workflowId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerId', 'customerName', 'title', 'description', 'priority', 'status', 'dueDate', 'scheduledStart', 'durationMinutes', 'aiConfidence', 'aiRationale', 'workflowId', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.description is string && data.description.size() <= 1500
+        && data.priority in ['urgent', 'high', 'medium', 'low']
+        && data.status in ['todo', 'in_progress', 'scheduled', 'completed']
+        && data.dueDate is string && data.dueDate.size() <= 40
+        && data.scheduledStart is string && data.scheduledStart.size() <= 40
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 480
+        && data.aiConfidence is number && data.aiConfidence >= 0 && data.aiConfidence <= 100
+        && data.aiRationale is string && data.aiRationale.size() <= 500
+        && data.workflowId is string && data.workflowId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunication(data) {
+      return data.keys().hasAll(['ownerId', 'customerId', 'customerName', 'channel', 'direction', 'contactAddress', 'subject', 'body', 'callDurationSeconds', 'callOutcome', 'aiSummary', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerId', 'customerName', 'channel', 'direction', 'contactAddress', 'subject', 'body', 'callDurationSeconds', 'callOutcome', 'aiSummary', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.channel in ['email', 'phone']
+        && data.direction in ['inbound', 'outbound']
+        && data.contactAddress is string && data.contactAddress.size() >= 1 && data.contactAddress.size() <= 160
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 4000
+        && data.callDurationSeconds is number && data.callDurationSeconds >= 0 && data.callDurationSeconds <= 86400
+        && data.callOutcome in ['connected', 'voicemail', 'scheduled_callback', 'sent', 'received']
+        && data.aiSummary is string && data.aiSummary.size() <= 600
+        && data.status in ['unread', 'handled', 'follow_up_needed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMeeting(data) {
+      return data.keys().hasAll(['ownerId', 'customerId', 'customerName', 'title', 'scheduledDate', 'startTime', 'durationMinutes', 'roomCode', 'participants', 'agenda', 'notes', 'aiSummary', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'customerId', 'customerName', 'title', 'scheduledDate', 'startTime', 'durationMinutes', 'roomCode', 'participants', 'agenda', 'notes', 'aiSummary', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.customerId is string && data.customerId.size() <= 128
+        && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.scheduledDate is string && data.scheduledDate.size() <= 40
+        && data.startTime is string && data.startTime.size() <= 20
+        && data.durationMinutes is number && data.durationMinutes >= 5 && data.durationMinutes <= 480
+        && data.roomCode is string && data.roomCode.size() >= 3 && data.roomCode.size() <= 64
+        && data.participants is list && data.participants.size() >= 1 && data.participants.size() <= 12 && data.participants[0] is string
+        && data.agenda is string && data.agenda.size() <= 2000
+        && data.notes is string && data.notes.size() <= 4000
+        && data.aiSummary is string && data.aiSummary.size() <= 1000
+        && data.status in ['scheduled', 'live', 'ended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvestment(data) {
+      return data.keys().hasAll(['ownerId', 'assetName', 'sector', 'stage', 'location', 'capitalCommitted', 'annualRevenue', 'ebitdaMarginPercent', 'projectedIrrPercent', 'paybackMonths', 'activeMembers', 'monthlyChurnPercent', 'ltvCacRatio', 'aiThesis', 'aiRiskVerdict', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'assetName', 'sector', 'stage', 'location', 'capitalCommitted', 'annualRevenue', 'ebitdaMarginPercent', 'projectedIrrPercent', 'paybackMonths', 'activeMembers', 'monthlyChurnPercent', 'ltvCacRatio', 'aiThesis', 'aiRiskVerdict', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.assetName is string && data.assetName.size() >= 1 && data.assetName.size() <= 160
+        && data.sector in ['Boutique Studio', 'Multi-Site Gym', 'Recovery & Longevity', 'Connected Fitness Tech', 'Real Estate Buildout']
+        && data.stage in ['pipeline', 'diligence', 'approved', 'deployed', 'exited']
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.capitalCommitted is number && data.capitalCommitted >= 0 && data.capitalCommitted <= 500000000
+        && data.annualRevenue is number && data.annualRevenue >= 0 && data.annualRevenue <= 500000000
+        && data.ebitdaMarginPercent is number && data.ebitdaMarginPercent >= -100 && data.ebitdaMarginPercent <= 100
+        && data.projectedIrrPercent is number && data.projectedIrrPercent >= -100 && data.projectedIrrPercent <= 500
+        && data.paybackMonths is number && data.paybackMonths >= 0 && data.paybackMonths <= 240
+        && data.activeMembers is number && data.activeMembers >= 0 && data.activeMembers <= 10000000
+        && data.monthlyChurnPercent is number && data.monthlyChurnPercent >= 0 && data.monthlyChurnPercent <= 100
+        && data.ltvCacRatio is number && data.ltvCacRatio >= 0 && data.ltvCacRatio <= 100
+        && data.aiThesis is string && data.aiThesis.size() <= 2000
+        && data.aiRiskVerdict is string && data.aiRiskVerdict.size() <= 500
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerification(data) {
+      return data.keys().hasAll(['ownerId', 'certificateCode', 'sampleName', 'verificationScope', 'exponentNx', 'exponentNy', 'exponentNz', 'semiAxisA', 'semiAxisB', 'semiAxisC', 'colormap', 'swatchFinish', 'viewAzimuth', 'viewElevation', 'computedArea', 'computedVolume', 'maxResidualError', 'verdict', 'aiLabReport', 'notes', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'certificateCode', 'sampleName', 'verificationScope', 'exponentNx', 'exponentNy', 'exponentNz', 'semiAxisA', 'semiAxisB', 'semiAxisC', 'colormap', 'swatchFinish', 'viewAzimuth', 'viewElevation', 'computedArea', 'computedVolume', 'maxResidualError', 'verdict', 'aiLabReport', 'notes', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.certificateCode is string && data.certificateCode.size() >= 3 && data.certificateCode.size() <= 40
+        && data.sampleName is string && data.sampleName.size() >= 1 && data.sampleName.size() <= 160
+        && data.verificationScope in ['3D Superellipsoid', '2D Superellipse', 'Colormap & Swatch', 'Mother Gn Theorem']
+        && data.exponentNx is number && data.exponentNx >= 0.1 && data.exponentNx <= 100
+        && data.exponentNy is number && data.exponentNy >= 0.1 && data.exponentNy <= 100
+        && data.exponentNz is number && data.exponentNz >= 0.1 && data.exponentNz <= 100
+        && data.semiAxisA is number && data.semiAxisA >= 0.1 && data.semiAxisA <= 1000
+        && data.semiAxisB is number && data.semiAxisB >= 0.1 && data.semiAxisB <= 1000
+        && data.semiAxisC is number && data.semiAxisC >= 0.1 && data.semiAxisC <= 1000
+        && data.colormap in ['parula', 'turbo', 'jet']
+        && data.swatchFinish in ['emerald', 'gold', 'silver', 'orange', 'sapphire', 'rose gold', 'pearl white', 'cyan']
+        && data.viewAzimuth is number && data.viewAzimuth >= -180 && data.viewAzimuth <= 180
+        && data.viewElevation is number && data.viewElevation >= -90 && data.viewElevation <= 90
+        && data.computedArea is number && data.computedArea >= 0 && data.computedArea <= 10000000
+        && data.computedVolume is number && data.computedVolume >= 0 && data.computedVolume <= 100000000
+        && data.maxResidualError is number && data.maxResidualError >= 0 && data.maxResidualError <= 100
+        && data.verdict in ['verified', 'tolerance_warning', 'failed']
+        && data.aiLabReport is string && data.aiLabReport.size() <= 2000
+        && data.notes is string && data.notes.size() <= 2000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompany(data) {
+      return data.keys().hasAll(['ownerId', 'companyName', 'domain', 'primaryEmail', 'phoneLine', 'industry', 'timezone', 'planTier', 'seatLimit', 'tenantCode', 'slaDefaultHours', 'workHoursWindow', 'aiAutoSchedule', 'aiPolicySummary', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'companyName', 'domain', 'primaryEmail', 'phoneLine', 'industry', 'timezone', 'planTier', 'seatLimit', 'tenantCode', 'slaDefaultHours', 'workHoursWindow', 'aiAutoSchedule', 'aiPolicySummary', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120
+        && data.domain is string && data.domain.size() >= 3 && data.domain.size() <= 120
+        && data.primaryEmail is string && data.primaryEmail.size() >= 3 && data.primaryEmail.size() <= 160
+        && data.phoneLine is string && data.phoneLine.size() >= 3 && data.phoneLine.size() <= 40
+        && data.industry is string && data.industry.size() >= 1 && data.industry.size() <= 80
+        && data.timezone is string && data.timezone.size() >= 1 && data.timezone.size() <= 60
+        && data.planTier in ['Business Starter', 'Enterprise OS', 'Global Unlimited']
+        && data.seatLimit is number && data.seatLimit >= 1 && data.seatLimit <= 5000
+        && data.tenantCode is string && data.tenantCode.size() >= 4 && data.tenantCode.size() <= 40
+        && data.slaDefaultHours is number && data.slaDefaultHours >= 1 && data.slaDefaultHours <= 720
+        && data.workHoursWindow is string && data.workHoursWindow.size() >= 3 && data.workHoursWindow.size() <= 40
+        && data.aiAutoSchedule is bool
+        && data.aiPolicySummary is string && data.aiPolicySummary.size() <= 2000
+        && data.status in ['active', 'provisioning']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanySeat(data, companyId) {
+      return data.keys().hasAll(['ownerId', 'companyId', 'fullName', 'workEmail', 'department', 'seatRole', 'seatStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'companyId', 'fullName', 'workEmail', 'department', 'seatRole', 'seatStatus', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId.size() <= 128
+        && data.companyId is string && data.companyId == companyId && data.companyId.size() <= 128
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.workEmail is string && data.workEmail.size() >= 3 && data.workEmail.size() <= 160
+        && data.department is string && data.department.size() >= 1 && data.department.size() <= 80
+        && data.seatRole in ['Company Admin', 'Operations Manager', 'Account Executive', 'Lab Metrologist', 'Analyst']
+        && data.seatStatus in ['active', 'invited', 'suspended']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().role == existing().role
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'workspaceName', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['seeded', 'updatedAt'])
+        );
+      allow delete: if false;
+    }
+
+    match /customers/{customerId} {
+      allow get: if isValidId(customerId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(customerId)
+        && isVerified()
+        && isValidCustomer(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(customerId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidCustomer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'company', 'email', 'phone', 'tier', 'industry', 'status', 'slaHours', 'monthlyValue', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(customerId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /workflows/{workflowId} {
+      allow get: if isValidId(workflowId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(workflowId)
+        && isVerified()
+        && isValidWorkflow(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(workflowId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidWorkflow(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['runsCount', 'timeSavedMinutes', 'lastRunLabel', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'customerId', 'customerName', 'trigger', 'actionSummary', 'aiPromptTemplate', 'status', 'updatedAt'])
+        );
+      allow delete: if isValidId(workflowId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /tasks/{taskId} {
+      allow get: if isValidId(taskId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(taskId)
+        && isVerified()
+        && isValidTask(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(taskId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidTask(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'scheduledStart', 'durationMinutes', 'aiConfidence', 'aiRationale', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'priority', 'status', 'dueDate', 'customerId', 'customerName', 'scheduledStart', 'durationMinutes', 'updatedAt'])
+        );
+      allow delete: if isValidId(taskId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /communications/{commId} {
+      allow get: if isValidId(commId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(commId)
+        && isVerified()
+        && isValidCommunication(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(commId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidCommunication(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiSummary', 'status', 'updatedAt'])
+        );
+      allow delete: if isValidId(commId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /meetings/{meetingId} {
+      allow get: if isValidId(meetingId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(meetingId)
+        && isVerified()
+        && isValidMeeting(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(meetingId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidMeeting(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'aiSummary', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'scheduledDate', 'startTime', 'durationMinutes', 'agenda', 'participants', 'updatedAt'])
+        );
+      allow delete: if isValidId(meetingId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /investments/{investmentId} {
+      allow get: if isValidId(investmentId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(investmentId)
+        && isVerified()
+        && isValidInvestment(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(investmentId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidInvestment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['stage', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiThesis', 'aiRiskVerdict', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['assetName', 'sector', 'stage', 'location', 'capitalCommitted', 'annualRevenue', 'ebitdaMarginPercent', 'projectedIrrPercent', 'paybackMonths', 'activeMembers', 'monthlyChurnPercent', 'ltvCacRatio', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(investmentId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /verifications/{verificationId} {
+      allow get: if isValidId(verificationId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(verificationId)
+        && isVerified()
+        && isValidVerification(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(verificationId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidVerification(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['verdict', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['verdict', 'aiLabReport', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['sampleName', 'verificationScope', 'exponentNx', 'exponentNy', 'exponentNz', 'semiAxisA', 'semiAxisB', 'semiAxisC', 'colormap', 'swatchFinish', 'viewAzimuth', 'viewElevation', 'computedArea', 'computedVolume', 'maxResidualError', 'verdict', 'notes', 'updatedAt'])
+        );
+      allow delete: if isValidId(verificationId) && isVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    match /companies/{companyId} {
+      allow get: if isValidId(companyId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(companyId)
+        && isVerified()
+        && isValidCompany(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(companyId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidCompany(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().tenantCode == existing().tenantCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'domain', 'primaryEmail', 'phoneLine', 'industry', 'timezone', 'planTier', 'seatLimit', 'slaDefaultHours', 'workHoursWindow', 'aiAutoSchedule', 'aiPolicySummary', 'status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['aiPolicySummary', 'updatedAt'])
+        );
+      allow delete: if isValidId(companyId) && isVerified() && existing().ownerId == request.auth.uid;
+
+      match /seats/{seatId} {
+        allow get: if isValidId(companyId)
+          && isValidId(seatId)
+          && isSignedIn()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(companyId)
+          && isValidId(seatId)
+          && isVerified()
+          && isValidCompanySeat(incoming(), companyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+        allow update: if isValidId(companyId)
+          && isValidId(seatId)
+          && isVerified()
+          && existing().ownerId == request.auth.uid
+          && isValidCompanySeat(incoming(), companyId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().companyId == existing().companyId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['seatStatus', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'workEmail', 'department', 'seatRole', 'seatStatus', 'updatedAt'])
+          );
+        allow delete: if isValidId(companyId)
+          && isValidId(seatId)
+          && isVerified()
+          && existing().ownerId == request.auth.uid
+          && get(/databases/$(database)/documents/companies/$(companyId)).data.ownerId == request.auth.uid;
+      }
+    }
+  }
+}
